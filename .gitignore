@@ -3,3 +3,4 @@
 *.zip
 archive/
 *.pcap
+_*.py
