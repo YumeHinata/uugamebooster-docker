@@ -1,0 +1,15 @@
+# Build context exclusions
+archive/
+.git/
+.gitignore
+.gitattributes
+docker-compose.yml
+.dockerignore
+*.txt
+*.pyc
+*.ps1
+*.log
+__pycache__/
+*.tar.gz
+*.tar
+*.zip
