@@ -1,12 +1,13 @@
 version: "3.8"
 
 # ── QEMU NX30Pro uuplugin — 生产环境 ──────────────────────────────────────
-# 直连 H3C 注册服，运行真正的 aarch64 uuplugin + guardian (Plan A)
+# 从 Docker Hub 拉取预构建镜像，运行 aarch64 uuplugin + guardian
 #
 # Usage:
-#   docker compose up --build    # 构建并启动
-#   docker compose down          # 停止并清理
-#   docker logs nx30pro-qemu     # 查看日志
+#   docker compose pull            # 拉取最新镜像
+#   docker compose up -d           # 启动
+#   docker compose down            # 停止并清理
+#   docker logs nx30pro-qemu       # 查看日志
 #   docker exec -it nx30pro-qemu sh  # 调试
 #
 # 环境变量（可选覆盖）:
@@ -18,9 +19,8 @@ services:
 
   # ── QEMU runner: 执行 NX30Pro aarch64 uuplugin ─────────────────────────
   qemu:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: yumehinata/uugamebooster-docker:main
+    pull_policy: always
     container_name: nx30pro-qemu
     restart: unless-stopped
     network_mode: host
