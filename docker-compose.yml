@@ -7,8 +7,8 @@ version: "3.8"
 #   docker compose pull            # 拉取最新镜像
 #   docker compose up -d           # 启动
 #   docker compose down            # 停止并清理
-#   docker logs nx30pro-qemu       # 查看日志
-#   docker exec -it nx30pro-qemu sh  # 调试
+#   docker logs UUgamebooster      # 查看日志
+#   docker exec -it UUgamebooster sh  # 调试
 #
 # 环境变量（可选覆盖）:
 #   UU_SN=xxx       设备序列号（默认从 MAC 生成）
@@ -24,6 +24,7 @@ services:
     container_name: UUgamebooster
     restart: unless-stopped
     network_mode: host
+    privileged: true
     environment:
       - UU_STRACE=${UU_STRACE:-0}
       - UU_DEBUG=${UU_DEBUG:-0}

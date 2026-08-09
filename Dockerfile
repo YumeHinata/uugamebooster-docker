@@ -24,6 +24,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         openssl \
         wget \
         qemu-user \
+        file \
+        binutils \
     && rm -rf /var/lib/apt/lists/*
 
 # ── TLS cert for MITM monitor (self-signed) ─────────────────────────────
@@ -67,6 +69,10 @@ RUN printf '#!/bin/sh\nexec /usr/bin/qemu-aarch64 /opt/uu/bin/xuplugin-guardian.
 
 # ── 运行时路径 ───────────────────────────────────────────────────────────
 RUN mkdir -p /usr/uufactory /var/tmp/uu /tmp/uu /var/run /opt/uu/conf /opt/uu/log /var/tmp/plugmnt/uu && \
-    chmod +x /opt/uu/bin/uuplugin /entry.sh
+    chmod +x /opt/uu/bin/uuplugin /opt/uu/bin/xuplugin-guardian.real /entry.sh && \
+    sed -i 's/\r$//' /entry.sh /tmp/natflushd.sh /tmp/uu_mitm_monitor.py /usr/bin/uuclearnat /usr/sbin/uuclearnat 2>/dev/null || true
+
+# uuplugin 使用相对路径 ./xuplugin-guardian 调用 guardian → CWD 必须在 /opt/uu/bin
+WORKDIR /opt/uu/bin
 
 ENTRYPOINT ["/entry.sh"]
