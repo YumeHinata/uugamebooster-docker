@@ -14,6 +14,7 @@ version: "3.8"
 #   UU_SN=xxx       设备序列号（默认从 MAC 生成）
 #   UU_STRACE=1     启用 strace 调试
 #   UU_DEBUG=1      详细日志输出
+#   UU_MITM=1       启用 MITM TLS 监控 + conntrack 日志（生产环境关闭）
 
 services:
 
@@ -28,6 +29,7 @@ services:
     environment:
       - UU_STRACE=${UU_STRACE:-0}
       - UU_DEBUG=${UU_DEBUG:-0}
+      - UU_MITM=${UU_MITM:-0}
       - UU_SN=${UU_SN:-}
     cap_add:
       - NET_ADMIN           # iptables, nftables, ip rule

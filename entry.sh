@@ -13,6 +13,7 @@ set -e
 
 UU_STRACE="${UU_STRACE:-0}"
 UU_DEBUG="${UU_DEBUG:-0}"
+UU_MITM="${UU_MITM:-0}"
 
 RUNDIR="/tmp/uu"
 UU_BIN="/opt/uu/bin/uuplugin"
@@ -158,15 +159,19 @@ chmod 666 /dev/natflushdev 2>/dev/null || true
 echo "[L0] natflushd started"
 
 # ── MITM monitor ──
-if [ -x /tmp/uu_mitm_monitor.py ] && command -v python3 >/dev/null 2>&1; then
-    grep -q 'rglg.uu.163.com' /etc/hosts 2>/dev/null || \
-        echo '127.0.0.1 rglg.uu.163.com' >> /etc/hosts
-    iptables -t nat -C OUTPUT -p tcp --dport 16000 -m mark ! --mark 0x1 -j DNAT --to-destination 127.0.0.1:16000 2>/dev/null || \
-        iptables -t nat -A OUTPUT -p tcp --dport 16000 -m mark ! --mark 0x1 -j DNAT --to-destination 127.0.0.1:16000 2>/dev/null
-    python3 /tmp/uu_mitm_monitor.py >> /tmp/mitm_monitor.log 2>&1 &
-    echo "[L0] MITM monitor started"
+if [ "$UU_MITM" = "1" ]; then
+    if [ -x /tmp/uu_mitm_monitor.py ] && command -v python3 >/dev/null 2>&1; then
+        grep -q 'rglg.uu.163.com' /etc/hosts 2>/dev/null || \
+            echo '127.0.0.1 rglg.uu.163.com' >> /etc/hosts
+        iptables -t nat -C OUTPUT -p tcp --dport 16000 -m mark ! --mark 0x1 -j DNAT --to-destination 127.0.0.1:16000 2>/dev/null || \
+            iptables -t nat -A OUTPUT -p tcp --dport 16000 -m mark ! --mark 0x1 -j DNAT --to-destination 127.0.0.1:16000 2>/dev/null
+        python3 /tmp/uu_mitm_monitor.py >> /tmp/mitm_monitor.log 2>&1 &
+        echo "[L0] MITM monitor started"
+    else
+        echo "[L0] MITM monitor SKIPPED (missing deps)"
+    fi
 else
-    echo "[L0] MITM monitor SKIPPED"
+    echo "[L0] MITM monitor DISABLED (UU_MITM=0)"
 fi
 
 # ── lo-guard: uuplugin 可能清除 lo ACCEPT ──
@@ -187,10 +192,11 @@ iptables -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT 2>/dev/nu
 
 # ── conntrack wrapper（日志记录，调试用）──
 modprobe nf_conntrack_netlink 2>/dev/null || true
-if command -v conntrack >/dev/null 2>&1 && [ ! -f /usr/sbin/conntrack.real ]; then
-    mv "$(command -v conntrack)" /usr/sbin/conntrack.real
-fi
-cat > /usr/sbin/conntrack << 'CTEOF'
+if [ "$UU_MITM" = "1" ]; then
+    if command -v conntrack >/dev/null 2>&1 && [ ! -f /usr/sbin/conntrack.real ]; then
+        mv "$(command -v conntrack)" /usr/sbin/conntrack.real
+    fi
+    cat > /usr/sbin/conntrack << 'CTEOF'
 #!/bin/sh
 echo "$(date '+%H:%M:%S') conntrack $*" >> /tmp/conntrack_wrapper.log
 /usr/sbin/conntrack.real "$@"
@@ -198,7 +204,11 @@ RC=$?
 echo "  -> exit=$RC" >> /tmp/conntrack_wrapper.log
 exit $RC
 CTEOF
-chmod +x /usr/sbin/conntrack
+    chmod +x /usr/sbin/conntrack
+    echo "[L0] conntrack wrapper enabled"
+else
+    echo "[L0] conntrack wrapper DISABLED (UU_MITM=0)"
+fi
 
 echo "[L0] stderr capture init" > /tmp/uuplugin_stderr.log
 

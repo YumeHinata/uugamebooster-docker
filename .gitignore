@@ -1,6 +1,7 @@
 *.tar.gz
 *.tar
 *.zip
+*.7z
 archive/
 *.pcap
 _*.py
