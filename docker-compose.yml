@@ -21,7 +21,7 @@ services:
   qemu:
     image: yumehinata/uugamebooster-docker:main
     pull_policy: always
-    container_name: nx30pro-qemu
+    container_name: UUgamebooster
     restart: unless-stopped
     network_mode: host
     environment:
