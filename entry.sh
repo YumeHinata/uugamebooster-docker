@@ -157,39 +157,14 @@ chmod 666 /dev/natflushdev 2>/dev/null || true
 /tmp/natflushd.sh &
 echo "[L0] natflushd started"
 
-# ── MITM monitor (with auto-restart watchdog) ──
+# ── MITM monitor ──
 if [ -x /tmp/uu_mitm_monitor.py ] && command -v python3 >/dev/null 2>&1; then
     grep -q 'rglg.uu.163.com' /etc/hosts 2>/dev/null || \
         echo '127.0.0.1 rglg.uu.163.com' >> /etc/hosts
     iptables -t nat -C OUTPUT -p tcp --dport 16000 -m mark ! --mark 0x1 -j DNAT --to-destination 127.0.0.1:16000 2>/dev/null || \
         iptables -t nat -A OUTPUT -p tcp --dport 16000 -m mark ! --mark 0x1 -j DNAT --to-destination 127.0.0.1:16000 2>/dev/null
-    (
-        set +e  # survive errors, don't let set -e kill the watchdog
-        while true; do
-            restart=0
-            # 检查1: 端口是否在监听
-            if ! ss -tlnp 2>/dev/null | grep -q '127.0.0.1:16000'; then
-                echo "$(date '+%H:%M:%S') [MITM] restarting (port 16000 down)" >> /tmp/mitm_monitor.log
-                restart=1
-            fi
-            # 检查2: heartbeat 文件是否超过 60 秒未更新 (hung 检测)
-            # 每次 MITM 处理帧/接受连接都会刷新此文件
-            if [ "$restart" = "0" ] && [ -f /tmp/mitm_heartbeat ]; then
-                age=$(($(date +%s) - $(stat -c %Y /tmp/mitm_heartbeat 2>/dev/null || echo 0)))
-                if [ "$age" -gt 60 ] 2>/dev/null; then
-                    echo "$(date '+%H:%M:%S') [MITM] restarting (heartbeat stale ${age}s)" >> /tmp/mitm_monitor.log
-                    restart=1
-                fi
-            fi
-            if [ "$restart" = "1" ]; then
-                pkill -f uu_mitm_monitor.py 2>/dev/null || true
-                sleep 2
-                python3 /tmp/uu_mitm_monitor.py >> /tmp/mitm_monitor.log 2>&1 &
-            fi
-            sleep 10
-        done
-    ) &
-    echo "[L0] MITM monitor started (10s watchdog + hung detection)"
+    python3 /tmp/uu_mitm_monitor.py >> /tmp/mitm_monitor.log 2>&1 &
+    echo "[L0] MITM monitor started"
 else
     echo "[L0] MITM monitor SKIPPED"
 fi
