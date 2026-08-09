@@ -248,6 +248,13 @@ def handle_connection(client_sock, addr, conn_id):
                     tname = TYPE_NAMES.get(msg_type, f'0x{msg_type:02X}')
                     parsed = pb_parse(protobuf)
 
+                    # Update heartbeat for watchdog (every frame including heartbeats)
+                    try:
+                        with open('/tmp/mitm_heartbeat', 'w') as f:
+                            f.write(str(time.time()))
+                    except:
+                        pass
+
                     # Always log interesting types, throttle heartbeats
                     if msg_type in INTERESTING_TYPES or msg_type not in (0x00, 0x01):
                         log_frame(direction, msg_type, raw_frame, parsed)
@@ -300,6 +307,12 @@ def main():
     while True:
         try:
             client, addr = sock.accept()
+            # Update heartbeat on every new connection
+            try:
+                with open('/tmp/mitm_heartbeat', 'w') as f:
+                    f.write(str(time.time()))
+            except:
+                pass
             conn_id += 1
             t = threading.Thread(
                 target=handle_connection,
